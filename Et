@@ -1,0 +1,105 @@
+-- Painel Multifuncional com Auto Farm, Velocidade, Plataforma e Ataque à Distância
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local runService = game:GetService("RunService")
+
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "PainelMaster"
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 240, 0, 240)
+frame.Position = UDim2.new(0.5, -120, 0.5, -120)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BorderSizePixel = 0
+
+local function criarBotao(nome, ordem, acao)
+    local botao = Instance.new("TextButton")
+    botao.Size = UDim2.new(1, -20, 0, 30)
+    botao.Position = UDim2.new(0, 10, 0, 10 + (ordem - 1) * 40)
+    botao.Text = nome
+    botao.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    botao.TextColor3 = Color3.new(1, 1, 1)
+    botao.Font = Enum.Font.GothamBold
+    botao.TextSize = 14
+    botao.Parent = frame
+    botao.MouseButton1Click:Connect(acao)
+end
+
+-- Velocidade
+local velocidadeAtiva = false
+local function toggleVelocidade()
+    velocidadeAtiva = not velocidadeAtiva
+    if character and character:FindFirstChild("Humanoid") then
+        character.Humanoid.WalkSpeed = velocidadeAtiva and 150 or 16
+    end
+end
+
+-- Plataforma
+local plataformaAtiva = false
+local plataforma
+local function togglePlataforma()
+    plataformaAtiva = not plataformaAtiva
+    if plataformaAtiva then
+        plataforma = Instance.new("Part")
+        plataforma.Size = Vector3.new(12, 1, 12)
+        plataforma.Anchored = true
+        plataforma.CanCollide = true
+        plataforma.Color = Color3.fromRGB(0, 255, 0)
+        plataforma.Material = Enum.Material.Neon
+        plataforma.Parent = workspace
+        spawn(function()
+            while plataformaAtiva and plataforma do
+                if character and character:FindFirstChild("HumanoidRootPart") then
+                    plataforma.Position = character.HumanoidRootPart.Position - Vector3.new(0, 3.5, 0)
+                end
+                runService.Heartbeat:Wait()
+            end
+        end)
+    else
+        if plataforma then plataforma:Destroy() end
+    end
+end
+
+-- Auto Farm (pegar ferramentas)
+local autoFarm = false
+local function toggleAutoFarm()
+    autoFarm = not autoFarm
+    spawn(function()
+        while autoFarm do
+            for _, item in pairs(workspace:GetChildren()) do
+                if item:IsA("Tool") and item:FindFirstChild("Handle") then
+                    item.Handle.CFrame = character.HumanoidRootPart.CFrame
+                end
+            end
+            wait(1)
+        end
+    end)
+end
+
+-- Ataque à distância
+local autoAtaque = false
+local alcance = 60
+local dano = 10
+local function toggleAutoAtaque()
+    autoAtaque = not autoAtaque
+    spawn(function()
+        while autoAtaque do
+            for _, npc in pairs(workspace:GetDescendants()) do
+                if npc:IsA("Model") and npc:FindFirstChild("Humanoid") and npc:FindFirstChild("HumanoidRootPart") then
+                    local dist = (npc.HumanoidRootPart.Position - character.HumanoidRootPart.Position).Magnitude
+                    if dist <= alcance then
+                        npc.Humanoid:TakeDamage(dano)
+                    end
+                end
+            end
+            wait(1)
+        end
+    end)
+end
+
+-- Botões
+criarBotao("⚡ Velocidade Turbo", 1, toggleVelocidade)
+criarBotao("🟩 Plataforma Verde", 2, togglePlataforma)
+criarBotao("🎒 Auto Farm", 3, toggleAutoFarm)
+criarBotao("🎯 Ataque à Distância", 4, toggleAutoAtaque)
